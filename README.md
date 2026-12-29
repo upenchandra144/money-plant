@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Money Plant
 
-## Getting Started
+A calm, private family finance web application built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **shadcn/ui v4**, **Recharts**, **React Hook Form**, **Zod**, **date-fns**, **SheetJS (`xlsx`)**, and **Supabase** (`@supabase/supabase-js` + `@supabase/ssr`).
 
-First, run the development server:
+Money Plant keeps two financial modules strictly independent:
+- **Expense Tracker** — Shared family ledger in INR (`₹`) with normalized family item autocomplete, member attribution (`Paid by`), and `Personal` vs `Family / Shared` classification. No categories, budgets, or payment methods.
+- **Wealth & Portfolio Tracker** — Strictly private, owner-only income, cash adjustments, assets (NSE/BSE stocks, ETFs, Indian mutual funds), atomic Buy/Sell trades with moving weighted-average cost & realised P&L, derived cash balance, manual price history, and snapshot-based net-worth growth.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Pages Implemented
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Route | Page | Description |
+| --- | --- | --- |
+| `/login`, `/signup`, `/forgot-password`, `/reset-password` | Auth | Supabase cookie-based authentication & password recovery |
+| `/onboarding` | Family Setup | Create a family workspace (Admin) or accept an invitation link |
+| `/invite/[token]` | Invite Preview | Validate and accept cryptographically hashed single-use invites |
+| `/` | Main Dashboard | Independent Expense Overview & Wealth Overview with `FeaturedMetricCard` |
+| `/expenses` | Expenses | Real CRUD, search, filters, normalized autocomplete, responsive table/cards |
+| `/expenses/reports` | Expense Reports | Complete database-backed analytics, 6 filters, working **CSV** and **Excel (`.xlsx`)** exports |
+| `/wealth` | Wealth Overview | Featured net worth, derived cash, cash adjustments, allocation & snapshot growth chart |
+| `/wealth/income` | Income | Featured total income, monthly/avg cards, source-wise breakdown, real CRUD |
+| `/wealth/investments` | Investments | Holdings & transaction history, Add Asset (`scheme_code`, `isin`), atomic Buy/Sell RPC |
+| `/wealth/price-review` | Price Review | Real stored asset prices, manual price update (`source = 'Manual'`), `price_history` audit log |
+| `/family` | Family | Roster (display names only), Admin invite link generator/copy/revoke, workspace rename |
+| `/settings` | Settings | Display name update, INR / `Asia/Kolkata` defaults, compact notation, password reset, sign out |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Setup & Migrations
 
-To learn more about Next.js, take a look at the following resources:
+1. Copy `.env.example` to `.env.local` and set:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
+   NEXT_PUBLIC_DEFAULT_CURRENCY=INR
+   NEXT_PUBLIC_DEFAULT_TIMEZONE=Asia/Kolkata
+   ```
+2. Install dependencies & start locally:
+   ```bash
+   npm install
+   npm run dev
+   ```
+3. Push version-controlled migrations in `supabase/migrations/` using the Supabase CLI:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <your-project-ref>
+   npx supabase db push
+   ```
+4. Quality checks & unit tests:
+   ```bash
+   npm test
+   npm run lint
+   npx tsc --noEmit
+   npm run build
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [AGENTS.md](./AGENTS.md), [PROJECT_SPEC.md](./PROJECT_SPEC.md), [UI_GUIDELINES.md](./UI_GUIDELINES.md), [MARKET_DATA.md](./MARKET_DATA.md), [DEPLOYMENT.md](./DEPLOYMENT.md), and [BACKUP_AND_RECOVERY.md](./BACKUP_AND_RECOVERY.md).

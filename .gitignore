@@ -30,8 +30,15 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (keep .env.example committed)
 .env*
+!.env.example
+
+# database backups
+/backups/
+*.sql.gz
+*.dump
+*.backup
 
 # vercel
 .vercel

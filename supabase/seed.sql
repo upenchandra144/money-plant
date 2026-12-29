@@ -1,0 +1,6 @@
+-- Money Plant — Local Development Seed Template
+-- Intentionally EMPTY for production safety.
+-- Never insert sample financial transactions into the production database.
+--
+-- To test locally with two users (User A and User B), run:
+--   node scripts/verify-rls-and-flows.mjs

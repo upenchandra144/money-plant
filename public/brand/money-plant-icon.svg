@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" role="img" aria-label="Money Plant">
+  <title>Money Plant</title>
+  <!-- Rounded forest-green badge -->
+  <rect width="48" height="48" rx="11" fill="#1B4332" />
+  <!-- Grounded stability base & central growth stem -->
+  <path
+    d="M16 36.8H32M24 36.8V22.8"
+    stroke="#FAF9F6"
+    stroke-width="2.6"
+    stroke-linecap="round"
+  />
+  <!-- Left geometric leaf (stability & savings) -->
+  <path
+    d="M23.2 29.2A9.305 9.305 0 0 1 10.8 19.0A9.305 9.305 0 0 1 23.2 29.2Z"
+    fill="#FAF9F6"
+  />
+  <!-- Right ascending geometric leaf (long-term wealth growth) -->
+  <path
+    d="M26.2 26.4A11.163 11.163 0 0 1 37.8 11.2A11.163 11.163 0 0 1 26.2 26.4Z"
+    fill="#C8F16B"
+  />
+  <!-- Ascending botanical vein / growth line cut from leaf base -->
+  <path
+    d="M26.2 26.4L34.0 16.2"
+    stroke="#1B4332"
+    stroke-width="1.6"
+    stroke-linecap="round"
+  />
+</svg>
