@@ -36,8 +36,6 @@ import {
 import { useAppState } from "@/context/app-state-context";
 import {
   formatDate,
-  formatINR,
-  formatNav,
   formatPercent,
   formatQuantity,
   formatUnits,
@@ -59,8 +57,15 @@ const TYPE_FILTERS: ("All" | AssetType)[] = [
 ];
 
 export function InvestmentsView() {
-  const { loading, assets, transactions, portfolio, preferences } =
-    useAppState();
+  const {
+    loading,
+    assets,
+    transactions,
+    portfolio,
+    preferences,
+    formatMoney: formatINR,
+    formatNavValue: formatNav,
+  } = useAppState();
   const compact = preferences.compactNumbers;
   const assetMap = useMemo(
     () => new Map(assets.map((a) => [a.id, a])),

@@ -20,6 +20,9 @@ const inrNavFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 4,
 });
 
+export const MASKED_AMOUNT = "₹ •••••";
+export const MASKED_AXIS = "•••";
+
 export interface FormatINROptions {
   compact?: boolean;
   showSign?: boolean;

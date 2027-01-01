@@ -5,7 +5,7 @@ import { ArrowRight, ReceiptText, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import { FeaturedMetricCard } from "@/components/shared/featured-metric-card";
-import { ExpenseTrendChart } from "@/components/charts/expense-trend-chart";
+import { SpendingTrendCard } from "@/components/charts/spending-trend-card";
 import { ExpenseSplitChart } from "@/components/charts/expense-split-chart";
 import { MemberSpendingChart } from "@/components/charts/member-spending-chart";
 import { NetWorthChart } from "@/components/charts/net-worth-chart";
@@ -17,12 +17,10 @@ import {
   getExpensesForMonth,
   getMemberWiseSpending,
   getMonthOverMonthChange,
-  getMonthlyExpenseTrend,
   getTotalExpenses,
 } from "@/lib/calculations";
 import {
   formatDate,
-  formatINR,
   formatMonthLabel,
   formatPercent,
 } from "@/lib/format";
@@ -37,6 +35,7 @@ export function MainDashboardView() {
     portfolio,
     snapshots,
     preferences,
+    formatMoney: formatINR,
   } = useAppState();
 
   const compact = preferences.compactNumbers;
@@ -68,7 +67,6 @@ export function MainDashboardView() {
   const monthExpenses = getExpensesForMonth(expenses, currentMonth);
   const monthTotal = getTotalExpenses(monthExpenses);
   const mom = getMonthOverMonthChange(expenses, currentMonth);
-  const expenseTrend = getMonthlyExpenseTrend(expenses, currentMonth, 6);
   const memberSpend = getMemberWiseSpending(monthExpenses, members);
   const expenseSplit = getExpenseTypeSplit(monthExpenses);
   const recentExpenses = expenses.slice(0, 5);
@@ -163,7 +161,7 @@ export function MainDashboardView() {
               value={
                 memberSpend[0]
                   ? formatINR(memberSpend[0].total, { compact })
-                  : "₹0"
+                  : formatINR(0, { compact })
               }
               hint={memberSpend[0] ? memberSpend[0].name : "No entries yet"}
             />
@@ -182,25 +180,13 @@ export function MainDashboardView() {
 
         {/* Expense Charts Row */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="rounded-lg border border-[#E7E5DF] bg-white p-4 sm:p-5 lg:col-span-7">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div>
-                <h3 className="text-[14px] font-semibold text-[#181A18]">
-                  Monthly expense trend
-                </h3>
-                <p className="text-[12px] text-[#737A74]">
-                  Last 6 months of recorded household spend
-                </p>
-              </div>
-              <Link
-                href="/expenses/reports"
-                className="text-[12px] font-medium text-[#2D6A4F] hover:underline"
-              >
-                Full report
-              </Link>
-            </div>
-            <ExpenseTrendChart data={expenseTrend} height={220} />
-          </div>
+          <SpendingTrendCard
+            expenses={expenses}
+            referenceDate={todayIST}
+            height={220}
+            showReportLink
+            className="lg:col-span-7"
+          />
 
           <div className="rounded-lg border border-[#E7E5DF] bg-white p-4 sm:p-5 lg:col-span-5">
             <div className="mb-3">
@@ -270,9 +256,16 @@ export function MainDashboardView() {
                           {member?.initials ?? "??"}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-[13.5px] font-medium text-[#181A18]">
-                            {exp.itemName}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="truncate text-[13.5px] font-medium text-[#181A18]">
+                              {exp.itemName}
+                            </p>
+                            {exp.category && (
+                              <span className="rounded bg-[#F3F2EE] px-1.5 py-0.5 text-[10.5px] font-medium text-[#4B524C]">
+                                {exp.category}
+                              </span>
+                            )}
+                          </div>
                           <p className="truncate text-[12px] text-[#737A74]">
                             {formatDate(exp.date, "dd MMM")} ·{" "}
                             {member?.name.split(" ")[0] ?? "Member"}

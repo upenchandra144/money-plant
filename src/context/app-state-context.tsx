@@ -12,28 +12,37 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { computePortfolioSummary } from "@/lib/calculations";
 import { getTodayIST } from "@/lib/date";
-import { formatDate, getInitials } from "@/lib/format";
-import type {
-  AppPreferences,
-  Asset,
-  AssetType,
-  CashAdjustment,
-  CashAdjustmentKind,
-  Expense,
-  ExpenseItem,
-  ExpenseType,
-  Family,
-  FamilyInvite,
-  FamilyMember,
-  IncomeEntry,
-  InvestmentTransaction,
-  MemberRole,
-  MutualFundPlanOption,
-  NetWorthSnapshot,
-  PriceHistoryEntry,
-  PriceUpdateBatch,
-  PriceUpdateItem,
-  TradeType,
+import {
+  formatDate,
+  formatINR,
+  formatNav,
+  getInitials,
+  MASKED_AMOUNT,
+  type FormatINROptions,
+} from "@/lib/format";
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  type AppPreferences,
+  type Asset,
+  type AssetType,
+  type CashAdjustment,
+  type CashAdjustmentKind,
+  type Expense,
+  type ExpenseCategory,
+  type ExpenseItem,
+  type ExpenseType,
+  type Family,
+  type FamilyInvite,
+  type FamilyMember,
+  type IncomeEntry,
+  type InvestmentTransaction,
+  type MemberRole,
+  type MutualFundPlanOption,
+  type NetWorthSnapshot,
+  type PriceHistoryEntry,
+  type PriceUpdateBatch,
+  type PriceUpdateItem,
+  type TradeType,
 } from "@/types/finance";
 
 const AVATAR_PALETTE = [
@@ -60,6 +69,7 @@ function normalizeItemName(raw: string): string {
 export interface AddExpenseInput {
   date: string;
   itemName: string;
+  category?: string;
   amount: number;
   paidById: string;
   type: ExpenseType;
@@ -178,6 +188,8 @@ interface AppStateContextValue {
   expenses: Expense[];
   expenseItems: ExpenseItem[];
   itemSuggestions: string[];
+  expenseCategories: ExpenseCategory[];
+  categorySuggestions: string[];
   addExpense: (input: AddExpenseInput) => Promise<ActionResult>;
   updateExpense: (id: string, input: AddExpenseInput) => Promise<ActionResult>;
   deleteExpense: (id: string) => Promise<ActionResult>;
@@ -218,9 +230,13 @@ interface AppStateContextValue {
   ) => Promise<ActionResult>;
   skipPriceProposal: (itemId: string) => Promise<ActionResult>;
 
-  // UI Preferences
+  // UI Preferences & Privacy Mode
   preferences: AppPreferences;
   updatePreferences: (patch: Partial<AppPreferences>) => void;
+  privacyMode: boolean;
+  togglePrivacyMode: () => void;
+  formatMoney: (amount: number, options?: FormatINROptions) => string;
+  formatNavValue: (amount: number) => string;
   quickExpenseOpen: boolean;
   setQuickExpenseOpen: (open: boolean) => void;
 }
@@ -269,6 +285,9 @@ export function AppStateProvider({
   const [invites, setInvites] = useState<FamilyInvite[]>([]);
 
   const [expenseItems, setExpenseItems] = useState<ExpenseItem[]>([]);
+  const [expenseCategories, setExpenseCategories] = useState<ExpenseCategory[]>(
+    []
+  );
   const [expenses, setExpenses] = useState<Expense[]>([]);
 
   const [income, setIncome] = useState<IncomeEntry[]>([]);
@@ -282,6 +301,8 @@ export function AppStateProvider({
 
   const [preferences, setPreferences] =
     useState<AppPreferences>(DEFAULT_PREFERENCES);
+  // Privacy mode defaults to ON (amounts hidden) on login / fresh session
+  const [privacyMode, setPrivacyMode] = useState(true);
   const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
 
   const currentMemberFromList = useMemo(
@@ -347,16 +368,21 @@ export function AppStateProvider({
   );
 
   const refreshExpenses = useCallback(async () => {
-    const [itemsRes, expRes] = await Promise.all([
+    const [itemsRes, catRes, expRes] = await Promise.all([
       supabase
         .from("expense_items")
         .select("id, family_id, name, normalized_name, created_by")
         .eq("family_id", initialFamilyId)
         .order("name", { ascending: true }),
       supabase
+        .from("expense_categories")
+        .select("id, family_id, name, normalized_name, created_by")
+        .eq("family_id", initialFamilyId)
+        .order("name", { ascending: true }),
+      supabase
         .from("expenses")
         .select(
-          "id, family_id, expense_date, item_id, item_name, amount, paid_by, expense_type, note, created_by, created_at, updated_at"
+          "id, family_id, expense_date, item_id, item_name, category_id, category, amount, paid_by, expense_type, note, created_by, created_at, updated_at"
         )
         .eq("family_id", initialFamilyId)
         .order("expense_date", { ascending: false })
@@ -375,6 +401,18 @@ export function AppStateProvider({
       );
     }
 
+    if (catRes.data) {
+      setExpenseCategories(
+        catRes.data.map((c) => ({
+          id: c.id,
+          familyId: c.family_id,
+          name: c.name,
+          normalizedName: c.normalized_name,
+          createdBy: c.created_by,
+        }))
+      );
+    }
+
     if (expRes.data) {
       setExpenses(
         expRes.data.map((e) => ({
@@ -383,6 +421,8 @@ export function AppStateProvider({
           date: e.expense_date,
           itemId: e.item_id,
           itemName: e.item_name,
+          categoryId: e.category_id,
+          category: e.category ?? undefined,
           amount: Number(e.amount),
           paidById: e.paid_by,
           type: e.expense_type,
@@ -392,6 +432,35 @@ export function AppStateProvider({
           updatedAt: e.updated_at,
         }))
       );
+    } else if (expRes.error) {
+      // Graceful fallback if Migration 005 hasn't been applied to the remote DB yet
+      const fallbackRes = await supabase
+        .from("expenses")
+        .select(
+          "id, family_id, expense_date, item_id, item_name, amount, paid_by, expense_type, note, created_by, created_at, updated_at"
+        )
+        .eq("family_id", initialFamilyId)
+        .order("expense_date", { ascending: false })
+        .order("created_at", { ascending: false });
+
+      if (fallbackRes.data) {
+        setExpenses(
+          fallbackRes.data.map((e) => ({
+            id: e.id,
+            familyId: e.family_id,
+            date: e.expense_date,
+            itemId: e.item_id,
+            itemName: e.item_name,
+            amount: Number(e.amount),
+            paidById: e.paid_by,
+            type: e.expense_type,
+            note: e.note ?? undefined,
+            createdBy: e.created_by,
+            createdAt: e.created_at,
+            updatedAt: e.updated_at,
+          }))
+        );
+      }
     }
   }, [supabase, initialFamilyId]);
 
@@ -739,15 +808,60 @@ export function AppStateProvider({
     [expenseItems, supabase, initialFamilyId, initialUserId]
   );
 
+  // --- Shared Category Helper (normalized, duplicate-free per family) ---
+  const ensureExpenseCategory = useCallback(
+    async (
+      rawName?: string
+    ): Promise<{ id: string | null; name: string | null }> => {
+      const cleaned = rawName?.trim().replace(/\s+/g, " ") ?? "";
+      if (!cleaned) return { id: null, name: null };
+
+      const normalized = normalizeItemName(cleaned);
+      const existing = expenseCategories.find(
+        (c) => c.normalizedName === normalized
+      );
+      if (existing) return { id: existing.id, name: existing.name };
+
+      const { data: inserted, error: insertErr } = await supabase
+        .from("expense_categories")
+        .insert({
+          family_id: initialFamilyId,
+          name: cleaned,
+          created_by: initialUserId,
+        })
+        .select("id, name")
+        .single();
+
+      if (!insertErr && inserted) {
+        return { id: inserted.id, name: inserted.name };
+      }
+
+      const { data: found } = await supabase
+        .from("expense_categories")
+        .select("id, name")
+        .eq("family_id", initialFamilyId)
+        .eq("normalized_name", normalized)
+        .maybeSingle();
+
+      return { id: found?.id ?? null, name: found?.name ?? cleaned };
+    },
+    [expenseCategories, supabase, initialFamilyId, initialUserId]
+  );
+
   // --- Expense Actions ---
   const addExpense = useCallback(
     async (input: AddExpenseInput): Promise<ActionResult> => {
-      const item = await ensureExpenseItem(input.itemName);
+      const [item, cat] = await Promise.all([
+        ensureExpenseItem(input.itemName),
+        ensureExpenseCategory(input.category),
+      ]);
       const { error: err } = await supabase.from("expenses").insert({
         family_id: initialFamilyId,
         expense_date: input.date,
         item_id: item.id,
         item_name: item.name,
+        category_id: cat.id,
+        category: cat.name,
         amount: Number(input.amount.toFixed(2)),
         paid_by: input.paidById,
         expense_type: input.type,
@@ -759,18 +873,30 @@ export function AppStateProvider({
       await refreshExpenses();
       return { ok: true };
     },
-    [ensureExpenseItem, supabase, initialFamilyId, initialUserId, refreshExpenses]
+    [
+      ensureExpenseItem,
+      ensureExpenseCategory,
+      supabase,
+      initialFamilyId,
+      initialUserId,
+      refreshExpenses,
+    ]
   );
 
   const updateExpense = useCallback(
     async (id: string, input: AddExpenseInput): Promise<ActionResult> => {
-      const item = await ensureExpenseItem(input.itemName);
+      const [item, cat] = await Promise.all([
+        ensureExpenseItem(input.itemName),
+        ensureExpenseCategory(input.category),
+      ]);
       const { error: err } = await supabase
         .from("expenses")
         .update({
           expense_date: input.date,
           item_id: item.id,
           item_name: item.name,
+          category_id: cat.id,
+          category: cat.name,
           amount: Number(input.amount.toFixed(2)),
           paid_by: input.paidById,
           expense_type: input.type,
@@ -782,7 +908,7 @@ export function AppStateProvider({
       await refreshExpenses();
       return { ok: true };
     },
-    [ensureExpenseItem, supabase, refreshExpenses]
+    [ensureExpenseItem, ensureExpenseCategory, supabase, refreshExpenses]
   );
 
   const deleteExpense = useCallback(
@@ -1194,10 +1320,44 @@ export function AppStateProvider({
     setPreferences((prev) => ({ ...prev, ...patch }));
   }, []);
 
+  const togglePrivacyMode = useCallback(() => {
+    setPrivacyMode((prev) => !prev);
+  }, []);
+
+  const formatMoney = useCallback(
+    (amount: number, options?: FormatINROptions) =>
+      privacyMode ? MASKED_AMOUNT : formatINR(amount, options),
+    [privacyMode]
+  );
+
+  const formatNavValue = useCallback(
+    (amount: number) => (privacyMode ? MASKED_AMOUNT : formatNav(amount)),
+    [privacyMode]
+  );
+
   const itemSuggestions = useMemo(
     () => expenseItems.map((i) => i.name),
     [expenseItems]
   );
+
+  const categorySuggestions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const def of DEFAULT_EXPENSE_CATEGORIES) {
+      const norm = normalizeItemName(def);
+      if (!seen.has(norm)) {
+        seen.add(norm);
+        list.push(def);
+      }
+    }
+    for (const cat of expenseCategories) {
+      if (!seen.has(cat.normalizedName)) {
+        seen.add(cat.normalizedName);
+        list.push(cat.name);
+      }
+    }
+    return list;
+  }, [expenseCategories]);
 
   const portfolio = useMemo(
     () =>
@@ -1227,6 +1387,8 @@ export function AppStateProvider({
       expenses,
       expenseItems,
       itemSuggestions,
+      expenseCategories,
+      categorySuggestions,
       addExpense,
       updateExpense,
       deleteExpense,
@@ -1255,6 +1417,10 @@ export function AppStateProvider({
       skipPriceProposal,
       preferences,
       updatePreferences,
+      privacyMode,
+      togglePrivacyMode,
+      formatMoney,
+      formatNavValue,
       quickExpenseOpen,
       setQuickExpenseOpen,
     }),
@@ -1278,6 +1444,8 @@ export function AppStateProvider({
       expenses,
       expenseItems,
       itemSuggestions,
+      expenseCategories,
+      categorySuggestions,
       addExpense,
       updateExpense,
       deleteExpense,
@@ -1306,6 +1474,10 @@ export function AppStateProvider({
       skipPriceProposal,
       preferences,
       updatePreferences,
+      privacyMode,
+      togglePrivacyMode,
+      formatMoney,
+      formatNavValue,
       quickExpenseOpen,
     ]
   );

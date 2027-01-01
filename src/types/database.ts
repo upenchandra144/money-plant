@@ -149,6 +149,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      expense_categories: {
+        Row: {
+          id: string;
+          family_id: string;
+          name: string;
+          normalized_name: string;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          family_id: string;
+          name: string;
+          created_by: string;
+          created_at?: string;
+        };
+        Update: {
+          name?: string;
+        };
+        Relationships: [];
+      };
       expenses: {
         Row: {
           id: string;
@@ -156,6 +177,8 @@ export type Database = {
           expense_date: string;
           item_id: string | null;
           item_name: string;
+          category_id: string | null;
+          category: string | null;
           amount: string | number;
           paid_by: string;
           expense_type: "Personal" | "Family / Shared";
@@ -170,6 +193,8 @@ export type Database = {
           expense_date: string;
           item_id?: string | null;
           item_name: string;
+          category_id?: string | null;
+          category?: string | null;
           amount: number | string;
           paid_by: string;
           expense_type: "Personal" | "Family / Shared";
@@ -182,6 +207,8 @@ export type Database = {
           expense_date?: string;
           item_id?: string | null;
           item_name?: string;
+          category_id?: string | null;
+          category?: string | null;
           amount?: number | string;
           paid_by?: string;
           expense_type?: "Personal" | "Family / Shared";

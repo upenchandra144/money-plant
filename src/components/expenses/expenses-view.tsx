@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/table";
 import { useAppState } from "@/context/app-state-context";
 import { getTotalExpenses } from "@/lib/calculations";
-import { formatDate, formatINR, formatMonthLabel } from "@/lib/format";
+import { formatDate, formatMonthLabel } from "@/lib/format";
 import type { Expense } from "@/types/finance";
 
 export function ExpensesView() {
@@ -37,8 +37,10 @@ export function ExpensesView() {
     expenses,
     members,
     itemSuggestions,
+    categorySuggestions,
     deleteExpense,
     canModifyExpense,
+    formatMoney: formatINR,
   } = useAppState();
   const memberMap = useMemo(
     () => new Map(members.map((m) => [m.id, m])),
@@ -49,6 +51,7 @@ export function ExpensesView() {
   const [monthFilter, setMonthFilter] = useState("all");
   const [memberFilter, setMemberFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
@@ -59,12 +62,21 @@ export function ExpensesView() {
     return Array.from(keys).sort((a, b) => b.localeCompare(a));
   }, [expenses]);
 
+  const categoryOptions = useMemo(() => {
+    const set = new Set<string>(categorySuggestions);
+    for (const e of expenses) {
+      if (e.category?.trim()) set.add(e.category.trim());
+    }
+    return Array.from(set);
+  }, [categorySuggestions, expenses]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return expenses.filter((e) => {
       if (
         q &&
         !e.itemName.toLowerCase().includes(q) &&
+        !(e.category ?? "").toLowerCase().includes(q) &&
         !(e.note ?? "").toLowerCase().includes(q)
       ) {
         return false;
@@ -78,22 +90,34 @@ export function ExpensesView() {
       if (typeFilter !== "all" && e.type !== typeFilter) {
         return false;
       }
+      if (categoryFilter === "__none__" && e.category?.trim()) {
+        return false;
+      }
+      if (
+        categoryFilter !== "all" &&
+        categoryFilter !== "__none__" &&
+        (e.category ?? "").toLowerCase() !== categoryFilter.toLowerCase()
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [expenses, search, monthFilter, memberFilter, typeFilter]);
+  }, [expenses, search, monthFilter, memberFilter, typeFilter, categoryFilter]);
 
   const filteredTotal = useMemo(() => getTotalExpenses(filtered), [filtered]);
   const hasActiveFilters =
     search.trim() !== "" ||
     monthFilter !== "all" ||
     memberFilter !== "all" ||
-    typeFilter !== "all";
+    typeFilter !== "all" ||
+    categoryFilter !== "all";
 
   const clearFilters = () => {
     setSearch("");
     setMonthFilter("all");
     setMemberFilter("all");
     setTypeFilter("all");
+    setCategoryFilter("all");
   };
 
   const openAdd = () => {
@@ -170,12 +194,12 @@ export function ExpensesView() {
       {/* Filter Bar */}
       <div className="rounded-lg border border-[#E7E5DF] bg-white p-3.5">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="relative lg:col-span-4">
+          <div className="relative lg:col-span-3">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-[#737A74]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by item name or note..."
+              placeholder="Search item, category, or note..."
               className="h-9 bg-[#FAF9F6] pl-8.5"
             />
           </div>
@@ -205,6 +229,32 @@ export function ExpensesView() {
 
           <div className="lg:col-span-3">
             <Select
+              value={categoryFilter}
+              onValueChange={(v) => v && setCategoryFilter(v)}
+            >
+              <SelectTrigger className="h-9 w-full bg-[#FAF9F6]">
+                <SelectValue>
+                  {categoryFilter === "all"
+                    ? "All categories"
+                    : categoryFilter === "__none__"
+                      ? "Uncategorized"
+                      : categoryFilter}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All categories</SelectItem>
+                <SelectItem value="__none__">Uncategorized</SelectItem>
+                {categoryOptions.map((cat) => (
+                  <SelectItem key={cat} value={cat}>
+                    {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="lg:col-span-2">
+            <Select
               value={memberFilter}
               onValueChange={(v) => v && setMemberFilter(v)}
             >
@@ -226,7 +276,7 @@ export function ExpensesView() {
             </Select>
           </div>
 
-          <div className="lg:col-span-3">
+          <div className="lg:col-span-2">
             <Select
               value={typeFilter}
               onValueChange={(v) => v && setTypeFilter(v)}
@@ -312,6 +362,9 @@ export function ExpensesView() {
                   <TableHead className="text-[12px] font-medium text-[#737A74]">
                     Item
                   </TableHead>
+                  <TableHead className="w-[130px] text-[12px] font-medium text-[#737A74]">
+                    Category
+                  </TableHead>
                   <TableHead className="text-[12px] font-medium text-[#737A74]">
                     Paid by
                   </TableHead>
@@ -343,6 +396,18 @@ export function ExpensesView() {
                           <div className="mt-0.5 line-clamp-1 text-[12px] text-[#737A74]">
                             {exp.note}
                           </div>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {exp.category ? (
+                          <Badge
+                            variant="secondary"
+                            className="bg-[#F3F2EE] text-[11px] font-medium text-[#2E332F]"
+                          >
+                            {exp.category}
+                          </Badge>
+                        ) : (
+                          <span className="text-[12px] text-[#9A9F9B]">—</span>
                         )}
                       </TableCell>
                       <TableCell>
@@ -439,16 +504,26 @@ export function ExpensesView() {
                   )}
 
                   <div className="mt-3 flex items-center justify-between border-t border-[#F0EEE8] pt-2.5">
-                    <Badge
-                      variant="secondary"
-                      className={
-                        exp.type === "Family / Shared"
-                          ? "bg-[#EBF3EE] text-[11px] font-medium text-[#1B4332]"
-                          : "bg-[#F3F2EE] text-[11px] font-medium text-[#4B524C]"
-                      }
-                    >
-                      {exp.type}
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge
+                        variant="secondary"
+                        className={
+                          exp.type === "Family / Shared"
+                            ? "bg-[#EBF3EE] text-[11px] font-medium text-[#1B4332]"
+                            : "bg-[#F3F2EE] text-[11px] font-medium text-[#4B524C]"
+                        }
+                      >
+                        {exp.type}
+                      </Badge>
+                      {exp.category && (
+                        <Badge
+                          variant="secondary"
+                          className="bg-[#FAF9F6] border border-[#E7E5DF] text-[11px] font-medium text-[#4B524C]"
+                        >
+                          {exp.category}
+                        </Badge>
+                      )}
+                    </div>
                     {editable && (
                       <div className="flex items-center gap-1">
                         <Button

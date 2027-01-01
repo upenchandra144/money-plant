@@ -9,8 +9,9 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
+import { useAppState } from "@/context/app-state-context";
 import type { NetWorthSnapshot } from "@/types/finance";
-import { formatINR } from "@/lib/format";
+import { formatINR, MASKED_AMOUNT, MASKED_AXIS } from "@/lib/format";
 
 interface NetWorthChartProps {
   data: NetWorthSnapshot[];
@@ -22,10 +23,12 @@ function CustomTooltip({
   active,
   payload,
   label,
+  privacyMode,
 }: {
   active?: boolean;
   payload?: { name: string; value: number; color: string }[];
   label?: string;
+  privacyMode: boolean;
 }) {
   if (!active || !payload?.length) return null;
   return (
@@ -45,7 +48,7 @@ function CustomTooltip({
               {entry.name}
             </span>
             <span className="tabular-nums font-medium text-[#181A18]">
-              {formatINR(entry.value)}
+              {privacyMode ? MASKED_AMOUNT : formatINR(entry.value)}
             </span>
           </div>
         ))}
@@ -59,6 +62,7 @@ export function NetWorthChart({
   height = 260,
   showBreakdown = false,
 }: NetWorthChartProps) {
+  const { privacyMode } = useAppState();
   if (data.length < 2) {
     return (
       <div
@@ -99,9 +103,11 @@ export function NetWorthChart({
             tickLine={false}
             width={62}
             tick={{ fontSize: 11.5, fill: "#737A74" }}
-            tickFormatter={(v) => formatINR(v, { compact: true })}
+            tickFormatter={(v) =>
+              privacyMode ? MASKED_AXIS : formatINR(v, { compact: true })
+            }
           />
-          <Tooltip content={<CustomTooltip />} />
+          <Tooltip content={<CustomTooltip privacyMode={privacyMode} />} />
           <Line
             type="monotone"
             dataKey="netWorth"

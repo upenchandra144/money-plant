@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
@@ -11,6 +11,8 @@ interface ItemAutocompleteProps {
   onChange: (value: string) => void;
   suggestions: string[];
   placeholder?: string;
+  recentLabel?: string;
+  allowClear?: boolean;
   autoFocus?: boolean;
 }
 
@@ -20,6 +22,8 @@ export function ItemAutocomplete({
   onChange,
   suggestions,
   placeholder = "e.g., Groceries, Petrol, Electricity Bill",
+  recentLabel = "Recently used items",
+  allowClear = false,
   autoFocus = false,
 }: ItemAutocompleteProps) {
   const [open, setOpen] = useState(false);
@@ -92,21 +96,33 @@ export function ItemAutocomplete({
 
   return (
     <div ref={containerRef} className="relative">
-      <Input
-        id={id}
-        value={value}
-        autoFocus={autoFocus}
-        autoComplete="off"
-        placeholder={placeholder}
-        onFocus={() => setOpen(true)}
-        onChange={(e) => {
-          onChange(e.target.value);
-          setHighlighted(0);
-          setOpen(true);
-        }}
-        onKeyDown={handleKeyDown}
-        className="h-9 bg-white"
-      />
+      <div className="relative">
+        <Input
+          id={id}
+          value={value}
+          autoFocus={autoFocus}
+          autoComplete="off"
+          placeholder={placeholder}
+          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            onChange(e.target.value);
+            setHighlighted(0);
+            setOpen(true);
+          }}
+          onKeyDown={handleKeyDown}
+          className={cn("h-9 bg-white", allowClear && value && "pr-8")}
+        />
+        {allowClear && value && (
+          <button
+            type="button"
+            aria-label="Clear value"
+            onClick={() => onChange("")}
+            className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-[#737A74] hover:bg-[#F3F2EE] hover:text-[#181A18]"
+          >
+            <X className="size-3.5" />
+          </button>
+        )}
+      </div>
 
       {open && (matches.length > 0 || showCreate) && (
         <div
@@ -115,7 +131,7 @@ export function ItemAutocomplete({
         >
           {!trimmed && (
             <div className="px-2 py-1 text-[11px] font-medium text-[#737A74]">
-              Recently used items
+              {recentLabel}
             </div>
           )}
 

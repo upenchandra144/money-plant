@@ -1,9 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, LogOut, Plus, Settings, Users } from "lucide-react";
+import {
+  ChevronDown,
+  Eye,
+  EyeOff,
+  LogOut,
+  Plus,
+  Settings,
+  Users,
+} from "lucide-react";
 import { MoneyPlantLogo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +35,8 @@ export function TopHeader() {
     userEmail,
     signOut,
     setQuickExpenseOpen,
+    privacyMode,
+    togglePrivacyMode,
   } = useAppState();
 
   return (
@@ -45,6 +60,39 @@ export function TopHeader() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                onClick={togglePrivacyMode}
+                aria-label={
+                  privacyMode
+                    ? "Show monetary amounts"
+                    : "Hide monetary amounts"
+                }
+                aria-pressed={privacyMode}
+                className={
+                  privacyMode
+                    ? "flex h-8 w-8 items-center justify-center rounded-lg border border-[#C7DBD0] bg-[#EBF3EE] text-[#1B4332] transition-colors hover:bg-[#DCEBE2]"
+                    : "flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7E5DF] bg-white text-[#4B524C] transition-colors hover:bg-[#F3F2EE] hover:text-[#181A18]"
+                }
+              />
+            }
+          >
+            {privacyMode ? (
+              <EyeOff className="size-4" />
+            ) : (
+              <Eye className="size-4" />
+            )}
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            {privacyMode
+              ? "Privacy mode on — click to show amounts"
+              : "Click to hide amounts"}
+          </TooltipContent>
+        </Tooltip>
+
         <Button
           size="sm"
           onClick={() => setQuickExpenseOpen(true)}

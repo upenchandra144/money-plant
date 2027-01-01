@@ -41,6 +41,22 @@ export interface FamilyInvite {
 
 export type ExpenseType = "Personal" | "Family / Shared";
 
+export const DEFAULT_EXPENSE_CATEGORIES = [
+  "Groceries",
+  "Bills",
+  "Travel",
+  "Dining",
+  "Health",
+] as const;
+
+export interface ExpenseCategory {
+  id: string;
+  familyId: string;
+  name: string;
+  normalizedName: string;
+  createdBy: string;
+}
+
 export interface ExpenseItem {
   id: string;
   familyId: string;
@@ -55,6 +71,8 @@ export interface Expense {
   date: string; // YYYY-MM-DD
   itemId: string | null;
   itemName: string;
+  categoryId?: string | null;
+  category?: string;
   amount: number; // INR
   paidById: string;
   type: ExpenseType;

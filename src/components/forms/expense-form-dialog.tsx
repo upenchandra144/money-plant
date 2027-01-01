@@ -41,8 +41,16 @@ export function ExpenseFormDialog({
   onOpenChange,
   editingExpense,
 }: ExpenseFormDialogProps) {
-  const { todayIST, members, userId, itemSuggestions, addExpense, updateExpense } =
-    useAppState();
+  const {
+    todayIST,
+    members,
+    userId,
+    itemSuggestions,
+    categorySuggestions,
+    privacyMode,
+    addExpense,
+    updateExpense,
+  } = useAppState();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const isEditing = Boolean(editingExpense);
@@ -58,6 +66,7 @@ export function ExpenseFormDialog({
     defaultValues: {
       date: todayIST,
       itemName: "",
+      category: "",
       amount: undefined as unknown as number,
       paidById: userId,
       type: "Family / Shared",
@@ -71,6 +80,7 @@ export function ExpenseFormDialog({
       reset({
         date: editingExpense.date,
         itemName: editingExpense.itemName,
+        category: editingExpense.category ?? "",
         amount: editingExpense.amount,
         paidById: editingExpense.paidById,
         type: editingExpense.type,
@@ -80,6 +90,7 @@ export function ExpenseFormDialog({
       reset({
         date: todayIST,
         itemName: "",
+        category: "",
         amount: undefined as unknown as number,
         paidById: userId,
         type: "Family / Shared",
@@ -98,6 +109,7 @@ export function ExpenseFormDialog({
     const payload = {
       date: values.date,
       itemName: values.itemName.trim(),
+      category: values.category?.trim() || undefined,
       amount: values.amount,
       paidById: values.paidById,
       type: values.type,
@@ -116,7 +128,9 @@ export function ExpenseFormDialog({
     toast.success(
       editingExpense
         ? `Updated ${payload.itemName}`
-        : `Added ${payload.itemName} (₹${payload.amount.toLocaleString("en-IN")})`
+        : privacyMode
+          ? `Added ${payload.itemName}`
+          : `Added ${payload.itemName} (₹${payload.amount.toLocaleString("en-IN")})`
     );
     handleOpenChange(false);
   };
@@ -198,6 +212,33 @@ export function ExpenseFormDialog({
             {errors.itemName && (
               <p className="text-[12px] text-[#B53D3D]">
                 {errors.itemName.message}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="exp-category" className="text-[12.5px] font-medium">
+              Category{" "}
+              <span className="font-normal text-[#737A74]">(optional)</span>
+            </Label>
+            <Controller
+              control={control}
+              name="category"
+              render={({ field }) => (
+                <ItemAutocomplete
+                  id="exp-category"
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  suggestions={categorySuggestions}
+                  placeholder="Select or type a category (e.g., Groceries, Bills, Travel)"
+                  recentLabel="Suggested categories"
+                  allowClear
+                />
+              )}
+            />
+            {errors.category && (
+              <p className="text-[12px] text-[#B53D3D]">
+                {errors.category.message}
               </p>
             )}
           </div>

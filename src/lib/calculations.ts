@@ -139,6 +139,62 @@ export function getDailyExpenseTrend(
     }));
 }
 
+export function getDailyExpenseTrendForMonths(
+  expenses: Expense[],
+  endDateStr: string,
+  monthsCount: number
+): { date: string; label: string; total: number; personal: number; shared: number }[] {
+  const endDate = parseISO(endDateStr);
+  if (!isValid(endDate)) return [];
+
+  const startDate = subMonths(endDate, monthsCount);
+  const startKey = format(startDate, "yyyy-MM-dd");
+  const endKey = format(endDate, "yyyy-MM-dd");
+
+  const byDate = new Map<string, { personal: number; shared: number }>();
+  for (const exp of expenses) {
+    if (exp.date < startKey || exp.date > endKey) continue;
+    const prev = byDate.get(exp.date) ?? { personal: 0, shared: 0 };
+    if (exp.type === "Personal") {
+      prev.personal += exp.amount;
+    } else {
+      prev.shared += exp.amount;
+    }
+    byDate.set(exp.date, prev);
+  }
+
+  return Array.from(byDate.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, vals]) => ({
+      date,
+      label: format(parseISO(date), monthsCount >= 6 ? "d MMM yy" : "d MMM"),
+      total: vals.personal + vals.shared,
+      personal: vals.personal,
+      shared: vals.shared,
+    }));
+}
+
+export function getCategoryWiseSpending(
+  expenses: Expense[],
+  limit = 10
+): { itemName: string; total: number; count: number }[] {
+  const map = new Map<string, { total: number; count: number }>();
+
+  for (const exp of expenses) {
+    const label = exp.category?.trim() || "Uncategorized";
+    const prev = map.get(label) ?? { total: 0, count: 0 };
+    map.set(label, {
+      total: prev.total + exp.amount,
+      count: prev.count + 1,
+    });
+  }
+
+  return Array.from(map.entries())
+    .map(([itemName, data]) => ({ itemName, ...data }))
+    .sort((a, b) => b.total - a.total)
+    .slice(0, limit);
+}
+
 export function getItemWiseSpending(
   expenses: Expense[],
   limit = 10

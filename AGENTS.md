@@ -24,8 +24,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
    - The **Expense Tracker** and **Wealth & Portfolio Tracker** must remain completely independent.
    - Never combine household expense totals with net worth or cash balance calculations.
 2. **Exact Expense Fields**:
-   - Only `date`, `itemName`, `amount`, `paidById`, `type` (`Personal` | `Family / Shared`), and optional `note`.
-   - Do **not** add categories, budgets, or payment methods.
+   - Only `date`, `itemName`, optional `category`, `amount`, `paidById`, `type` (`Personal` | `Family / Shared`), and optional `note`.
+   - Do **not** add budgets or payment methods.
    - `Personal` / `Family / Shared` is a classification, NOT a privacy restriction — all family members see all family expenses.
 3. **Exact Income Fields**:
    - Only `date`, `amount`, `source`, and optional `note`. No destination accounts.

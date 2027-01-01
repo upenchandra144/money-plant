@@ -2,9 +2,8 @@ import { z } from "zod";
 
 /**
  * Expense form schema:
- * Strictly limited to the exact 6 fields defined in the product spec:
- * date, itemName, amount, paidById, type, note.
- * No categories, budgets, or payment methods.
+ * date, itemName, optional category, amount, paidById, type, optional note.
+ * No budgets or payment methods.
  */
 export const expenseSchema = z.object({
   date: z.string().min(1, "Please select a date"),
@@ -13,6 +12,11 @@ export const expenseSchema = z.object({
     .trim()
     .min(1, "Item name is required")
     .max(80, "Keep item name under 80 characters"),
+  category: z
+    .string()
+    .trim()
+    .max(60, "Keep category under 60 characters")
+    .optional(),
   amount: z
     .number({ message: "Enter a valid amount" })
     .positive("Amount must be greater than ₹0")

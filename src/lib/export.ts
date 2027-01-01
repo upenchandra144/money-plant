@@ -6,6 +6,7 @@ function buildRows(expenses: Expense[], members: FamilyMember[]) {
   return expenses.map((e) => ({
     Date: e.date,
     Item: e.itemName,
+    Category: e.category ?? "",
     "Amount (INR)": Number(e.amount.toFixed(2)),
     "Paid By": memberMap.get(e.paidById) ?? "Member",
     Type: e.type,
@@ -22,6 +23,7 @@ export function exportExpensesToCSV(
   const headers = [
     "Date",
     "Item",
+    "Category",
     "Amount (INR)",
     "Paid By",
     "Type",
@@ -73,7 +75,8 @@ export function exportExpensesToExcel(
   const txSheet = XLSX.utils.json_to_sheet(rows);
   txSheet["!cols"] = [
     { wch: 13 },
-    { wch: 26 },
+    { wch: 24 },
+    { wch: 18 },
     { wch: 14 },
     { wch: 20 },
     { wch: 16 },

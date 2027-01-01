@@ -9,7 +9,8 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
-import { formatINR } from "@/lib/format";
+import { useAppState } from "@/context/app-state-context";
+import { formatINR, MASKED_AMOUNT, MASKED_AXIS } from "@/lib/format";
 
 interface MemberSpendingPoint {
   name: string;
@@ -27,9 +28,11 @@ interface MemberSpendingChartProps {
 function CustomTooltip({
   active,
   payload,
+  privacyMode,
 }: {
   active?: boolean;
   payload?: { payload: MemberSpendingPoint }[];
+  privacyMode: boolean;
 }) {
   if (!active || !payload?.length) return null;
   const m = payload[0].payload;
@@ -40,18 +43,20 @@ function CustomTooltip({
         <div className="flex justify-between gap-4">
           <span>Shared</span>
           <span className="tabular-nums font-medium text-[#181A18]">
-            {formatINR(m.shared)}
+            {privacyMode ? MASKED_AMOUNT : formatINR(m.shared)}
           </span>
         </div>
         <div className="flex justify-between gap-4">
           <span>Personal</span>
           <span className="tabular-nums font-medium text-[#181A18]">
-            {formatINR(m.personal)}
+            {privacyMode ? MASKED_AMOUNT : formatINR(m.personal)}
           </span>
         </div>
         <div className="mt-1 flex justify-between gap-4 border-t border-[#F0EEE8] pt-1 font-semibold text-[#1B4332]">
           <span>Total</span>
-          <span className="tabular-nums">{formatINR(m.total)}</span>
+          <span className="tabular-nums">
+            {privacyMode ? MASKED_AMOUNT : formatINR(m.total)}
+          </span>
         </div>
       </div>
     </div>
@@ -62,6 +67,7 @@ export function MemberSpendingChart({
   data,
   height = 240,
 }: MemberSpendingChartProps) {
+  const { privacyMode } = useAppState();
   return (
     <div style={{ height }} className="w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
@@ -85,9 +91,14 @@ export function MemberSpendingChart({
             tickLine={false}
             width={48}
             tick={{ fontSize: 11.5, fill: "#737A74" }}
-            tickFormatter={(v) => formatINR(v, { compact: true })}
+            tickFormatter={(v) =>
+              privacyMode ? MASKED_AXIS : formatINR(v, { compact: true })
+            }
           />
-          <Tooltip content={<CustomTooltip />} cursor={{ fill: "#F6FAF7" }} />
+          <Tooltip
+            content={<CustomTooltip privacyMode={privacyMode} />}
+            cursor={{ fill: "#F6FAF7" }}
+          />
           <Bar
             dataKey="shared"
             stackId="a"

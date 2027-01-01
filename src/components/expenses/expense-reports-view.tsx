@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import { FeaturedMetricCard } from "@/components/shared/featured-metric-card";
-import { ExpenseTrendChart } from "@/components/charts/expense-trend-chart";
+import { SpendingTrendCard } from "@/components/charts/spending-trend-card";
 import { ItemSpendingChart } from "@/components/charts/item-spending-chart";
 import { MemberSpendingChart } from "@/components/charts/member-spending-chart";
 import { ExpenseSplitChart } from "@/components/charts/expense-split-chart";
@@ -23,21 +23,28 @@ import {
 import { useAppState } from "@/context/app-state-context";
 import {
   getAverageDailyExpense,
-  getDailyExpenseTrend,
+  getCategoryWiseSpending,
   getExpensesForMonth,
   getExpenseTypeSplit,
   getItemWiseSpending,
   getMemberWiseSpending,
-  getMonthlyExpenseTrend,
   getMonthOverMonthChange,
   getTotalExpenses,
 } from "@/lib/calculations";
 import { exportExpensesToCSV, exportExpensesToExcel } from "@/lib/export";
-import { formatINR, formatMonthLabel, formatPercent } from "@/lib/format";
+import { formatMonthLabel, formatPercent } from "@/lib/format";
 
 export function ExpenseReportsView() {
-  const { loading, todayIST, expenses, members, itemSuggestions, preferences } =
-    useAppState();
+  const {
+    loading,
+    todayIST,
+    expenses,
+    members,
+    itemSuggestions,
+    categorySuggestions,
+    preferences,
+    formatMoney: formatINR,
+  } = useAppState();
   const compact = preferences.compactNumbers;
   const currentMonth = todayIST.slice(0, 7);
   const currentYear = todayIST.slice(0, 4);
@@ -46,6 +53,7 @@ export function ExpenseReportsView() {
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [memberFilter, setMemberFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [itemFilter, setItemFilter] = useState("all");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -60,16 +68,40 @@ export function ExpenseReportsView() {
     return Array.from(yrs).sort((a, b) => b.localeCompare(a));
   }, [expenses, currentYear]);
 
+  const categoryOptions = useMemo(() => {
+    const set = new Set<string>(categorySuggestions);
+    for (const e of expenses) {
+      if (e.category?.trim()) set.add(e.category.trim());
+    }
+    return Array.from(set);
+  }, [categorySuggestions, expenses]);
+
   const scopedExpenses = useMemo(() => {
     return expenses.filter((e) => {
       if (memberFilter !== "all" && e.paidById !== memberFilter) return false;
       if (typeFilter !== "all" && e.type !== typeFilter) return false;
+      if (categoryFilter === "__none__" && e.category?.trim()) return false;
+      if (
+        categoryFilter !== "all" &&
+        categoryFilter !== "__none__" &&
+        (e.category ?? "").toLowerCase() !== categoryFilter.toLowerCase()
+      ) {
+        return false;
+      }
       if (itemFilter !== "all" && e.itemName !== itemFilter) return false;
       if (fromDate && e.date < fromDate) return false;
       if (toDate && e.date > toDate) return false;
       return true;
     });
-  }, [expenses, memberFilter, typeFilter, itemFilter, fromDate, toDate]);
+  }, [
+    expenses,
+    memberFilter,
+    typeFilter,
+    categoryFilter,
+    itemFilter,
+    fromDate,
+    toDate,
+  ]);
 
   const isCustomRange = Boolean(fromDate || toDate);
 
@@ -97,12 +129,8 @@ export function ExpenseReportsView() {
     todayDay
   );
 
-  const monthlyTrend = getMonthlyExpenseTrend(scopedExpenses, selectedMonth, 6);
-  const dailyTrend = getDailyExpenseTrend(
-    isCustomRange ? periodExpenses : scopedExpenses,
-    isCustomRange ? undefined : selectedMonth
-  ).map((d) => ({ label: d.day, total: d.total }));
   const itemSpending = getItemWiseSpending(periodExpenses, 8);
+  const categorySpending = getCategoryWiseSpending(periodExpenses, 8);
   const memberSpending = getMemberWiseSpending(periodExpenses, members);
   const split = getExpenseTypeSplit(periodExpenses);
 
@@ -175,7 +203,7 @@ export function ExpenseReportsView() {
 
       {/* Filter Row */}
       <div className="rounded-lg border border-[#E7E5DF] bg-white p-3.5">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
           <div className="space-y-1">
             <label
               htmlFor="report-month"
@@ -292,6 +320,41 @@ export function ExpenseReportsView() {
 
           <div className="space-y-1">
             <label
+              htmlFor="report-category"
+              className="text-[11px] font-medium text-[#737A74]"
+            >
+              Category
+            </label>
+            <Select
+              value={categoryFilter}
+              onValueChange={(v) => v && setCategoryFilter(v)}
+            >
+              <SelectTrigger
+                id="report-category"
+                className="h-9 w-full bg-[#FAF9F6]"
+              >
+                <SelectValue>
+                  {categoryFilter === "all"
+                    ? "All categories"
+                    : categoryFilter === "__none__"
+                      ? "Uncategorized"
+                      : categoryFilter}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All categories</SelectItem>
+                <SelectItem value="__none__">Uncategorized</SelectItem>
+                {categoryOptions.map((cat) => (
+                  <SelectItem key={cat} value={cat}>
+                    {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1">
+            <label
               htmlFor="report-item"
               className="text-[11px] font-medium text-[#737A74]"
             >
@@ -402,38 +465,30 @@ export function ExpenseReportsView() {
         </div>
       </div>
 
-      {/* Monthly + Daily Trend Charts */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-lg border border-[#E7E5DF] bg-white p-4 sm:p-5">
-          <div className="mb-3">
-            <h2 className="text-[14.5px] font-semibold text-[#181A18]">
-              Monthly spending trend
-            </h2>
-            <p className="text-[12px] text-[#737A74]">
-              Shared vs personal spend over 6 months
-            </p>
-          </div>
-          <ExpenseTrendChart data={monthlyTrend} height={250} showSplit />
-        </div>
+      {/* Interactive Monthly / Daily Spending Trend Chart */}
+      <SpendingTrendCard
+        expenses={scopedExpenses}
+        referenceDate={
+          selectedMonth === currentMonth ? todayIST : `${selectedMonth}-28`
+        }
+        height={260}
+        showSplit
+      />
 
+      {/* Category-wise spending */}
+      {categorySpending.length > 0 && (
         <div className="rounded-lg border border-[#E7E5DF] bg-white p-4 sm:p-5">
           <div className="mb-3">
             <h2 className="text-[14.5px] font-semibold text-[#181A18]">
-              Daily spending trend
+              Category-wise spending
             </h2>
             <p className="text-[12px] text-[#737A74]">
-              Recorded daily totals for {periodLabel}
+              Breakdown by optional expense category for {periodLabel}
             </p>
           </div>
-          {dailyTrend.length > 0 ? (
-            <ExpenseTrendChart data={dailyTrend} height={250} />
-          ) : (
-            <div className="flex h-[250px] items-center justify-center text-[13px] text-[#737A74]">
-              No expenses recorded in this period.
-            </div>
-          )}
+          <ItemSpendingChart data={categorySpending} height={240} />
         </div>
-      </div>
+      )}
 
       {/* Item-wise bar chart + Top spending items table */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

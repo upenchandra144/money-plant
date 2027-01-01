@@ -7,7 +7,8 @@ import {
   Cell,
   Tooltip,
 } from "recharts";
-import { formatINR } from "@/lib/format";
+import { useAppState } from "@/context/app-state-context";
+import { formatINR, MASKED_AMOUNT } from "@/lib/format";
 
 interface SplitPoint {
   name: "Personal" | "Family / Shared";
@@ -29,9 +30,11 @@ const COLORS: Record<string, string> = {
 function CustomTooltip({
   active,
   payload,
+  privacyMode,
 }: {
   active?: boolean;
   payload?: { payload: SplitPoint }[];
+  privacyMode: boolean;
 }) {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
@@ -39,7 +42,7 @@ function CustomTooltip({
     <div className="rounded-lg border border-[#E7E5DF] bg-white px-3 py-2 text-[12px] shadow-md">
       <p className="font-semibold text-[#181A18]">{d.name}</p>
       <p className="tabular-nums mt-0.5 font-medium text-[#1B4332]">
-        {formatINR(d.value)} ({d.pct.toFixed(1)}%)
+        {privacyMode ? MASKED_AMOUNT : formatINR(d.value)} ({d.pct.toFixed(1)}%)
       </p>
       <p className="text-[11px] text-[#737A74]">{d.count} entries</p>
     </div>
@@ -50,6 +53,7 @@ export function ExpenseSplitChart({
   data,
   height = 190,
 }: ExpenseSplitChartProps) {
+  const { privacyMode } = useAppState();
   const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
@@ -73,13 +77,13 @@ export function ExpenseSplitChart({
                 />
               ))}
             </Pie>
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<CustomTooltip privacyMode={privacyMode} />} />
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="text-[11px] text-[#737A74]">Total</span>
           <span className="tabular-nums text-[14px] font-semibold text-[#181A18]">
-            {formatINR(total, { compact: true })}
+            {privacyMode ? MASKED_AMOUNT : formatINR(total, { compact: true })}
           </span>
         </div>
       </div>
@@ -106,7 +110,7 @@ export function ExpenseSplitChart({
             </div>
             <div className="shrink-0 text-right">
               <p className="tabular-nums text-[13px] font-semibold text-[#181A18]">
-                {formatINR(item.value)}
+                {privacyMode ? MASKED_AMOUNT : formatINR(item.value)}
               </p>
               <p className="tabular-nums text-[11px] text-[#737A74]">
                 {item.pct.toFixed(1)}%

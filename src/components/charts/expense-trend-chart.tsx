@@ -9,7 +9,8 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
-import { formatINR } from "@/lib/format";
+import { useAppState } from "@/context/app-state-context";
+import { formatINR, MASKED_AMOUNT, MASKED_AXIS } from "@/lib/format";
 
 interface ExpenseTrendPoint {
   label: string;
@@ -28,10 +29,12 @@ function CustomTooltip({
   active,
   payload,
   label,
+  privacyMode,
 }: {
   active?: boolean;
   payload?: { name: string; value: number; color: string }[];
   label?: string;
+  privacyMode: boolean;
 }) {
   if (!active || !payload?.length) return null;
   return (
@@ -51,7 +54,7 @@ function CustomTooltip({
               {entry.name}
             </span>
             <span className="tabular-nums font-medium text-[#181A18]">
-              {formatINR(entry.value)}
+              {privacyMode ? MASKED_AMOUNT : formatINR(entry.value)}
             </span>
           </div>
         ))}
@@ -65,6 +68,7 @@ export function ExpenseTrendChart({
   height = 250,
   showSplit = false,
 }: ExpenseTrendChartProps) {
+  const { privacyMode } = useAppState();
   return (
     <div style={{ height }} className="w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
@@ -87,6 +91,7 @@ export function ExpenseTrendChart({
             dataKey="label"
             axisLine={false}
             tickLine={false}
+            minTickGap={24}
             tick={{ fontSize: 11.5, fill: "#737A74" }}
             dy={6}
           />
@@ -95,9 +100,11 @@ export function ExpenseTrendChart({
             tickLine={false}
             width={52}
             tick={{ fontSize: 11.5, fill: "#737A74" }}
-            tickFormatter={(v) => formatINR(v, { compact: true })}
+            tickFormatter={(v) =>
+              privacyMode ? MASKED_AXIS : formatINR(v, { compact: true })
+            }
           />
-          <Tooltip content={<CustomTooltip />} />
+          <Tooltip content={<CustomTooltip privacyMode={privacyMode} />} />
           {showSplit ? (
             <>
               <Area

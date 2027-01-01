@@ -48,7 +48,7 @@ import {
   manualPriceSchema,
   type ManualPriceFormValues,
 } from "@/schemas/investment";
-import { formatDate, formatINR, formatNav, formatPercent } from "@/lib/format";
+import { formatDate, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Asset, PriceUpdateItem } from "@/types/finance";
 
@@ -64,6 +64,8 @@ export function PriceReviewView() {
     triggerManualPriceRefresh,
     approvePriceProposal,
     skipPriceProposal,
+    formatMoney: formatINR,
+    formatNavValue: formatNav,
   } = useAppState();
 
   const assetMap = useMemo(

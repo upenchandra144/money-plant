@@ -22,7 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppState } from "@/context/app-state-context";
-import { formatDate, formatINR, formatPercent } from "@/lib/format";
+import { formatDate, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CashAdjustment } from "@/types/finance";
 
@@ -35,6 +35,7 @@ export function WealthDashboardView() {
     cashAdjustments,
     snapshots,
     preferences,
+    formatMoney,
     deleteCashAdjustment,
   } = useAppState();
   const compact = preferences.compactNumbers;
@@ -118,7 +119,7 @@ export function WealthDashboardView() {
         <FeaturedMetricCard
           eyebrow="Total Net Worth"
           label="Estimated net worth"
-          value={formatINR(portfolio.netWorth, { compact })}
+          value={formatMoney(portfolio.netWorth, { compact })}
           trend={
             chartData.length >= 2
               ? {
@@ -135,28 +136,28 @@ export function WealthDashboardView() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7 xl:grid-cols-3">
           <StatCard
             label="Investment value"
-            value={formatINR(portfolio.investmentValue, { compact })}
+            value={formatMoney(portfolio.investmentValue, { compact })}
             hint={`${portfolio.holdings.length} active holdings`}
           />
           <StatCard
             label="Cash balance"
-            value={formatINR(portfolio.cashBalance, { compact })}
+            value={formatMoney(portfolio.cashBalance, { compact })}
             hint="Derived from inflows & trades"
           />
           <StatCard
             label="Total invested"
-            value={formatINR(portfolio.totalInvested, { compact })}
+            value={formatMoney(portfolio.totalInvested, { compact })}
             hint="Weighted avg cost basis"
           />
           <StatCard
             label="Realised gains"
-            value={formatINR(portfolio.realisedGain, { compact, showSign: true })}
+            value={formatMoney(portfolio.realisedGain, { compact, showSign: true })}
             tone={portfolio.realisedGain >= 0 ? "positive" : "negative"}
             hint="Completed sell trades"
           />
           <StatCard
             label="Unrealised gains"
-            value={formatINR(portfolio.unrealisedGain, {
+            value={formatMoney(portfolio.unrealisedGain, {
               compact,
               showSign: true,
             })}
@@ -278,7 +279,7 @@ export function WealthDashboardView() {
                   </div>
                   <div className="text-right">
                     <p className="tabular-nums text-[13.5px] font-semibold text-[#181A18]">
-                      {formatINR(h.currentValue)}
+                      {formatMoney(h.currentValue)}
                     </p>
                     <p
                       className={cn(
@@ -288,7 +289,7 @@ export function WealthDashboardView() {
                           : "text-[#B53D3D]"
                       )}
                     >
-                      {formatINR(h.unrealisedGain, { showSign: true })} (
+                      {formatMoney(h.unrealisedGain, { showSign: true })} (
                       {formatPercent(h.unrealisedGainPct)})
                     </p>
                   </div>
@@ -346,7 +347,7 @@ export function WealthDashboardView() {
                         adj.amount >= 0 ? "text-[#1E6F49]" : "text-[#B53D3D]"
                       )}
                     >
-                      {formatINR(adj.amount, { showSign: true })}
+                      {formatMoney(adj.amount, { showSign: true })}
                     </span>
                     <Button
                       variant="ghost"
@@ -373,7 +374,7 @@ export function WealthDashboardView() {
         title="Delete cash adjustment?"
         description={
           deletingAdj
-            ? `Remove ${deletingAdj.kind} (${formatINR(deletingAdj.amount, {
+            ? `Remove ${deletingAdj.kind} (${formatMoney(deletingAdj.amount, {
                 showSign: true,
               })})? Your derived cash balance and net worth will recalculate.`
             : ""

@@ -21,11 +21,12 @@ import {
 } from "@/components/ui/table";
 import { useAppState } from "@/context/app-state-context";
 import { getSourceWiseIncome } from "@/lib/calculations";
-import { formatDate, formatINR, formatMonthLabel } from "@/lib/format";
+import { formatDate, formatMonthLabel } from "@/lib/format";
 import type { IncomeEntry } from "@/types/finance";
 
 export function IncomeView() {
-  const { loading, todayIST, income, deleteIncome, preferences } = useAppState();
+  const { loading, todayIST, income, deleteIncome, preferences, formatMoney, privacyMode } =
+    useAppState();
   const compact = preferences.compactNumbers;
   const currentMonth = todayIST.slice(0, 7);
 
@@ -96,7 +97,7 @@ export function IncomeView() {
         <FeaturedMetricCard
           eyebrow="All Recorded Inflows"
           label="Total recorded income"
-          value={formatINR(totalIncome, { compact })}
+          value={formatMoney(totalIncome, { compact })}
           hint={`${income.length} ${
             income.length === 1 ? "entry" : "entries"
           } across ${distinctMonths} ${
@@ -109,12 +110,12 @@ export function IncomeView() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-6">
           <StatCard
             label={`Income this month (${formatMonthLabel(currentMonth)})`}
-            value={formatINR(monthlyIncome, { compact })}
+            value={formatMoney(monthlyIncome, { compact })}
             hint="Current month inflows"
           />
           <StatCard
             label="Average monthly income"
-            value={formatINR(avgMonthly, { compact })}
+            value={formatMoney(avgMonthly, { compact })}
             hint={
               distinctMonths > 0
                 ? `Across ${distinctMonths} active ${
@@ -148,7 +149,7 @@ export function IncomeView() {
                     {item.source}
                   </span>
                   <span className="tabular-nums shrink-0 font-semibold text-[#1B4332]">
-                    {formatINR(item.total, { compact })}
+                    {formatMoney(item.total, { compact })}
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E7E5DF]">
@@ -219,7 +220,7 @@ export function IncomeView() {
                       {entry.note ?? "—"}
                     </TableCell>
                     <TableCell className="tabular-nums text-right text-[13.5px] font-semibold text-[#1E6F49]">
-                      +{formatINR(entry.amount)}
+                      {privacyMode ? formatMoney(entry.amount) : `+${formatMoney(entry.amount)}`}
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
@@ -254,7 +255,7 @@ export function IncomeView() {
                     </p>
                   </div>
                   <span className="tabular-nums text-[14.5px] font-semibold text-[#1E6F49]">
-                    +{formatINR(entry.amount)}
+                    {privacyMode ? formatMoney(entry.amount) : `+${formatMoney(entry.amount)}`}
                   </span>
                 </div>
                 {entry.note && (
@@ -287,7 +288,7 @@ export function IncomeView() {
         title="Delete income entry?"
         description={
           deleting
-            ? `Permanently remove "${deleting.source}" (${formatINR(
+            ? `Permanently remove "${deleting.source}" (${formatMoney(
                 deleting.amount
               )})?`
             : ""

@@ -7,8 +7,9 @@ import {
   Cell,
   Tooltip,
 } from "recharts";
+import { useAppState } from "@/context/app-state-context";
 import type { AssetType } from "@/types/finance";
-import { formatINR } from "@/lib/format";
+import { formatINR, MASKED_AMOUNT } from "@/lib/format";
 
 interface AllocationPoint {
   type: AssetType;
@@ -31,9 +32,11 @@ const ASSET_COLORS: Record<AssetType, string> = {
 function CustomTooltip({
   active,
   payload,
+  privacyMode,
 }: {
   active?: boolean;
   payload?: { payload: AllocationPoint }[];
+  privacyMode: boolean;
 }) {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
@@ -41,7 +44,7 @@ function CustomTooltip({
     <div className="rounded-lg border border-[#E7E5DF] bg-white px-3 py-2 text-[12px] shadow-md">
       <p className="font-semibold text-[#181A18]">{d.type}</p>
       <p className="tabular-nums mt-0.5 font-medium text-[#1B4332]">
-        {formatINR(d.value)} ({d.pct.toFixed(1)}%)
+        {privacyMode ? MASKED_AMOUNT : formatINR(d.value)} ({d.pct.toFixed(1)}%)
       </p>
     </div>
   );
@@ -51,6 +54,7 @@ export function AllocationChart({
   data,
   height = 200,
 }: AllocationChartProps) {
+  const { privacyMode } = useAppState();
   const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
@@ -71,13 +75,13 @@ export function AllocationChart({
                 <Cell key={entry.type} fill={ASSET_COLORS[entry.type]} />
               ))}
             </Pie>
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<CustomTooltip privacyMode={privacyMode} />} />
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="text-[11px] text-[#737A74]">Value</span>
           <span className="tabular-nums text-[14px] font-semibold text-[#181A18]">
-            {formatINR(total, { compact: true })}
+            {privacyMode ? MASKED_AMOUNT : formatINR(total, { compact: true })}
           </span>
         </div>
       </div>
@@ -94,7 +98,7 @@ export function AllocationChart({
                 {item.type}
               </span>
               <span className="tabular-nums font-medium text-[#181A18]">
-                {formatINR(item.value)}{" "}
+                {privacyMode ? MASKED_AMOUNT : formatINR(item.value)}{" "}
                 <span className="text-[11.5px] font-normal text-[#737A74]">
                   ({item.pct.toFixed(1)}%)
                 </span>
