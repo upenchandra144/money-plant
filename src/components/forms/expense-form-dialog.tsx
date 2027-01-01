@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ItemAutocomplete } from "@/components/forms/item-autocomplete";
+import { CategoryIcon } from "@/components/expenses/category-icon";
 import { useAppState } from "@/context/app-state-context";
 import { expenseSchema, type ExpenseFormValues } from "@/schemas/expense";
 import { cn } from "@/lib/utils";
@@ -233,6 +234,7 @@ export function ExpenseFormDialog({
                   placeholder="Select or type a category (e.g., Groceries, Bills, Travel)"
                   recentLabel="Suggested categories"
                   allowClear
+                  renderIcon={(cat) => <CategoryIcon category={cat} />}
                 />
               )}
             />

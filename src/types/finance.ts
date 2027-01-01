@@ -45,8 +45,8 @@ export const DEFAULT_EXPENSE_CATEGORIES = [
   "Groceries",
   "Bills",
   "Travel",
-  "Dining",
-  "Health",
+  "Food",
+  "Entertainment",
 ] as const;
 
 export interface ExpenseCategory {

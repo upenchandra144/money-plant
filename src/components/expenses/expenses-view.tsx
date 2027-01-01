@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ExpenseFormDialog } from "@/components/forms/expense-form-dialog";
+import { CategoryIcon } from "@/components/expenses/category-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -402,8 +403,12 @@ export function ExpensesView() {
                         {exp.category ? (
                           <Badge
                             variant="secondary"
-                            className="bg-[#F3F2EE] text-[11px] font-medium text-[#2E332F]"
+                            className="inline-flex items-center gap-1 bg-[#F3F2EE] text-[11px] font-medium text-[#2E332F]"
                           >
+                            <CategoryIcon
+                              category={exp.category}
+                              className="size-3 text-[#2D6A4F]"
+                            />
                             {exp.category}
                           </Badge>
                         ) : (
@@ -518,8 +523,12 @@ export function ExpensesView() {
                       {exp.category && (
                         <Badge
                           variant="secondary"
-                          className="bg-[#FAF9F6] border border-[#E7E5DF] text-[11px] font-medium text-[#4B524C]"
+                          className="inline-flex items-center gap-1 border border-[#E7E5DF] bg-[#FAF9F6] text-[11px] font-medium text-[#4B524C]"
                         >
+                          <CategoryIcon
+                            category={exp.category}
+                            className="size-3 text-[#2D6A4F]"
+                          />
                           {exp.category}
                         </Badge>
                       )}

@@ -9,6 +9,7 @@ import { SpendingTrendCard } from "@/components/charts/spending-trend-card";
 import { ExpenseSplitChart } from "@/components/charts/expense-split-chart";
 import { MemberSpendingChart } from "@/components/charts/member-spending-chart";
 import { NetWorthChart } from "@/components/charts/net-worth-chart";
+import { CategoryIcon } from "@/components/expenses/category-icon";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppState } from "@/context/app-state-context";
@@ -261,7 +262,11 @@ export function MainDashboardView() {
                               {exp.itemName}
                             </p>
                             {exp.category && (
-                              <span className="rounded bg-[#F3F2EE] px-1.5 py-0.5 text-[10.5px] font-medium text-[#4B524C]">
+                              <span className="inline-flex items-center gap-1 rounded bg-[#F3F2EE] px-1.5 py-0.5 text-[10.5px] font-medium text-[#4B524C]">
+                                <CategoryIcon
+                                  category={exp.category}
+                                  className="size-3 text-[#2D6A4F]"
+                                />
                                 {exp.category}
                               </span>
                             )}

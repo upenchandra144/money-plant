@@ -14,6 +14,7 @@ interface ItemAutocompleteProps {
   recentLabel?: string;
   allowClear?: boolean;
   autoFocus?: boolean;
+  renderIcon?: (value: string) => React.ReactNode;
 }
 
 export function ItemAutocomplete({
@@ -25,6 +26,7 @@ export function ItemAutocomplete({
   recentLabel = "Recently used items",
   allowClear = false,
   autoFocus = false,
+  renderIcon,
 }: ItemAutocompleteProps) {
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
@@ -150,14 +152,21 @@ export function ItemAutocomplete({
                 }}
                 onMouseEnter={() => setHighlighted(idx)}
                 className={cn(
-                  "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors",
+                  "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors",
                   highlighted === idx
                     ? "bg-[#EBF3EE] text-[#1B4332]"
                     : "text-[#181A18] hover:bg-[#F3F2EE]"
                 )}
               >
-                <span>{item}</span>
-                {isSelected && <Check className="size-3.5 text-[#1B4332]" />}
+                <span className="flex min-w-0 items-center gap-2">
+                  {renderIcon && (
+                    <span className="shrink-0 text-[#2D6A4F]">
+                      {renderIcon(item)}
+                    </span>
+                  )}
+                  <span className="truncate">{item}</span>
+                </span>
+                {isSelected && <Check className="size-3.5 shrink-0 text-[#1B4332]" />}
               </button>
             );
           })}
@@ -192,9 +201,14 @@ export function ItemAutocomplete({
               key={item}
               type="button"
               onClick={() => onChange(item)}
-              className="rounded-full border border-[#E7E5DF] bg-[#FAF9F6] px-2.5 py-0.5 text-[11.5px] text-[#4B524C] transition-colors hover:border-[#C7DBD0] hover:bg-[#EBF3EE] hover:text-[#1B4332]"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-[#E7E5DF] bg-[#FAF9F6] px-2.5 py-1 text-[11.5px] font-medium text-[#4B524C] transition-colors hover:border-[#C7DBD0] hover:bg-[#EBF3EE] hover:text-[#1B4332]"
             >
-              {item}
+              {renderIcon && (
+                <span className="text-[#52796F] transition-colors group-hover:text-[#1B4332]">
+                  {renderIcon(item)}
+                </span>
+              )}
+              <span>{item}</span>
             </button>
           ))}
         </div>
